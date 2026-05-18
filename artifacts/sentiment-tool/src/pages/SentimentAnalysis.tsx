@@ -22,6 +22,10 @@ import {
   Cell,
   LineChart,
   Line,
+  BarChart,
+  Bar,
+  ReferenceLine,
+  LabelList,
 } from 'recharts';
 
 const positiveWords = [
@@ -128,6 +132,22 @@ export default function SentimentAnalysis() {
   const overallScore = filteredData.length > 0
     ? (filteredData.reduce((sum, i) => sum + (i.score ?? 0), 0) / filteredData.length).toFixed(2)
     : '0.00';
+
+  const courseComparisonData = useMemo(() => {
+    const map: Record<string, { total: number; count: number }> = {};
+    processedData.forEach((item) => {
+      if (!map[item.course]) map[item.course] = { total: 0, count: 0 };
+      map[item.course].total += item.score ?? 0;
+      map[item.course].count += 1;
+    });
+    return Object.entries(map)
+      .map(([course, { total, count }]) => ({
+        course: course.length > 14 ? course.slice(0, 13) + '…' : course,
+        fullCourse: course,
+        avg: parseFloat((total / count).toFixed(2)),
+      }))
+      .sort((a, b) => b.avg - a.avg);
+  }, [processedData]);
 
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-6">
@@ -353,6 +373,52 @@ export default function SentimentAnalysis() {
                     />
                   </LineChart>
                 </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Course Comparison Bar Chart */}
+            <div className="bg-white rounded-3xl shadow-md p-6 border border-slate-200">
+              <div className="flex items-center gap-2 mb-1">
+                <BarChart3 className="w-5 h-5 text-indigo-600" />
+                <h2 className="text-lg font-semibold text-slate-800">Course Comparison</h2>
+              </div>
+              <p className="text-xs text-slate-400 mb-5">Average sentiment score per course — all submissions</p>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={courseComparisonData} margin={{ top: 20, right: 16, left: -10, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="course" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    formatter={(value: number) => [value > 0 ? `+${value}` : value, 'Avg Score']}
+                    labelFormatter={(label: string) => {
+                      const entry = courseComparisonData.find((d) => d.course === label);
+                      return entry?.fullCourse ?? label;
+                    }}
+                  />
+                  <ReferenceLine y={0} stroke="#cbd5e1" strokeWidth={1.5} />
+                  <Bar dataKey="avg" radius={[6, 6, 0, 0]}>
+                    <LabelList
+                      dataKey="avg"
+                      position="top"
+                      formatter={(v: number) => (v > 0 ? `+${v}` : v)}
+                      style={{ fontSize: 11, fontWeight: 600 }}
+                    />
+                    {courseComparisonData.map((entry, index) => (
+                      <Cell
+                        key={`bar-${index}`}
+                        fill={entry.avg > 0 ? '#10b981' : entry.avg < 0 ? '#ef4444' : '#facc15'}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+              <div className="flex justify-center gap-5 mt-3">
+                {[['#10b981', 'Positive avg'], ['#facc15', 'Neutral avg'], ['#ef4444', 'Negative avg']].map(([color, label]) => (
+                  <div key={label} className="flex items-center gap-1.5">
+                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
+                    <span className="text-xs text-slate-500">{label}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
