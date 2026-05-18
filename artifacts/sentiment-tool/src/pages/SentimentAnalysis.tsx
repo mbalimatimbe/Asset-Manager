@@ -9,6 +9,7 @@ import {
   CheckCircle,
   BookOpen,
   Users,
+  Filter,
 } from 'lucide-react';
 import {
   XAxis,
@@ -70,6 +71,7 @@ export default function SentimentAnalysis() {
   const [feedback, setFeedback] = useState('');
   const [course, setCourse] = useState('');
   const [dataset, setDataset] = useState<FeedbackEntry[]>(sampleData);
+  const [selectedCourse, setSelectedCourse] = useState('All');
 
   const handleAnalyze = () => {
     if (!feedback.trim()) return;
@@ -96,9 +98,19 @@ export default function SentimentAnalysis() {
     });
   }, [dataset]);
 
+  const courseOptions = useMemo(() => {
+    const courses = Array.from(new Set(processedData.map((i) => i.course))).sort();
+    return ['All', ...courses];
+  }, [processedData]);
+
+  const filteredData = useMemo(() => {
+    if (selectedCourse === 'All') return processedData;
+    return processedData.filter((i) => i.course === selectedCourse);
+  }, [processedData, selectedCourse]);
+
   const sentimentCounts = useMemo(() => {
     const counts = { Positive: 0, Neutral: 0, Negative: 0 };
-    processedData.forEach((item) => {
+    filteredData.forEach((item) => {
       counts[item.sentiment as keyof typeof counts]++;
     });
     return [
@@ -106,15 +118,15 @@ export default function SentimentAnalysis() {
       { name: 'Neutral', value: counts.Neutral },
       { name: 'Negative', value: counts.Negative },
     ];
-  }, [processedData]);
+  }, [filteredData]);
 
-  const trendData = processedData.map((item, index) => ({
+  const trendData = filteredData.map((item, index) => ({
     name: `#${index + 1}`,
     score: item.score,
   }));
 
-  const overallScore = processedData.length > 0
-    ? (processedData.reduce((sum, i) => sum + (i.score ?? 0), 0) / processedData.length).toFixed(2)
+  const overallScore = filteredData.length > 0
+    ? (filteredData.reduce((sum, i) => sum + (i.score ?? 0), 0) / filteredData.length).toFixed(2)
     : '0.00';
 
   return (
@@ -211,13 +223,43 @@ export default function SentimentAnalysis() {
           {/* Right panel */}
           <div className="lg:col-span-2 space-y-6">
 
+            {/* Course Filter */}
+            <div className="bg-white rounded-3xl shadow-md px-6 py-4 border border-slate-200">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 text-slate-500">
+                  <Filter className="w-4 h-4" />
+                  <span className="text-sm font-medium">Filter by course:</span>
+                </div>
+                <select
+                  value={selectedCourse}
+                  onChange={(e) => setSelectedCourse(e.target.value)}
+                  className="flex-1 sm:flex-none px-4 py-2 rounded-xl border border-slate-300 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer"
+                >
+                  {courseOptions.map((c) => (
+                    <option key={c} value={c}>{c === 'All' ? 'All Courses' : c}</option>
+                  ))}
+                </select>
+                {selectedCourse !== 'All' && (
+                  <button
+                    onClick={() => setSelectedCourse('All')}
+                    className="text-xs text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
+                <span className="ml-auto text-xs text-slate-400">
+                  {filteredData.length} of {processedData.length} entries
+                </span>
+              </div>
+            </div>
+
             {/* Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white rounded-3xl shadow-md p-6 border border-slate-200">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-slate-500 text-sm">Total Feedback</p>
-                    <h3 className="text-3xl font-bold text-slate-800 mt-1">{processedData.length}</h3>
+                    <h3 className="text-3xl font-bold text-slate-800 mt-1">{filteredData.length}</h3>
                   </div>
                   <div className="bg-indigo-100 p-3 rounded-2xl">
                     <MessageSquare className="w-7 h-7 text-indigo-500" />
@@ -340,41 +382,11 @@ export default function SentimentAnalysis() {
               </div>
             </div>
 
-            {/* Technical Explanation */}
-            <div className="bg-white rounded-3xl shadow-md p-6 border border-slate-200">
-              <h2 className="text-xl font-semibold text-slate-800 mb-5">Technical Explanation</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[
-                  {
-                    title: '1. Frontend Architecture',
-                    body: 'Built with React and Tailwind CSS. React handles the component-based UI, Tailwind provides responsive styling, and Recharts visualizes sentiment analytics and trends.',
-                  },
-                  {
-                    title: '2. Sentiment Analysis Logic',
-                    body: 'Uses a keyword-based NLP approach. Feedback is tokenized into words and compared against positive and negative dictionaries. Positive keywords increase the score, negative keywords reduce it.',
-                  },
-                  {
-                    title: '3. Data Processing Workflow',
-                    body: 'Feedback is collected through the interface, processed by the sentiment function, categorized into groups, and stored. Results are then visualized using interactive charts.',
-                  },
-                  {
-                    title: '4. Future Enhancements',
-                    body: 'Integration with ML models (TensorFlow.js), database persistence, real-time dashboards for administrators, and AI-powered student wellbeing recommendations.',
-                  },
-                ].map((item) => (
-                  <div key={item.title} className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                    <h3 className="font-bold text-sm text-slate-800 mb-2">{item.title}</h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">{item.body}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* Feedback Table */}
             <div className="bg-white rounded-3xl shadow-md p-6 border border-slate-200 overflow-auto">
               <div className="flex items-center justify-between mb-5">
                 <h2 className="text-xl font-semibold text-slate-800">Student Feedback Dataset</h2>
-                <span className="text-sm text-slate-500">{processedData.length} entries</span>
+                <span className="text-sm text-slate-500">{filteredData.length} entries</span>
               </div>
               <table className="w-full border-collapse min-w-[500px]">
                 <thead>
@@ -386,7 +398,7 @@ export default function SentimentAnalysis() {
                   </tr>
                 </thead>
                 <tbody>
-                  {processedData.map((item, index) => (
+                  {filteredData.map((item, index) => (
                     <tr
                       key={item.id}
                       className={`border-b border-slate-100 transition-colors hover:bg-slate-50 ${index >= 5 ? 'animate-fade-in' : ''}`}
