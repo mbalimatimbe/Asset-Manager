@@ -1,0 +1,476 @@
+import React, { useState, useMemo } from 'react';
+import {
+  BarChart3,
+  Brain,
+  GraduationCap,
+  MessageSquare,
+  TrendingUp,
+  AlertTriangle,
+  CheckCircle,
+  BookOpen,
+  Users,
+} from 'lucide-react';
+
+import {
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line,
+} from 'recharts';
+
+export default function UniversitySentimentAnalysisTool() {
+
+  // Positive and negative sentiment dictionaries
+  const positiveWords = [
+    'good',
+    'great',
+    'excellent',
+    'amazing',
+    'happy',
+    'love',
+    'enjoy',
+    'fantastic',
+    'motivated',
+    'supportive',
+    'successful',
+    'confident',
+    'interesting',
+    'helpful',
+    'easy',
+    'fun',
+    'productive',
+    'improved',
+    'positive',
+    'excited',
+  ];
+
+  const negativeWords = [
+    'bad',
+    'stress',
+    'stressed',
+    'difficult',
+    'hard',
+    'confused',
+    'sad',
+    'anxious',
+    'worried',
+    'frustrated',
+    'depressed',
+    'overwhelmed',
+    'boring',
+    'tired',
+    'angry',
+    'fail',
+    'failing',
+    'negative',
+    'pressure',
+    'exhausted',
+  ];
+
+  const sampleData = [
+    {
+      id: 1,
+      course: 'Computer Science',
+      feedback: 'The programming lectures are interesting and the tutor is very supportive.',
+    },
+    {
+      id: 2,
+      course: 'Business Management',
+      feedback: 'I am stressed about the assignments and deadlines this semester.',
+    },
+    {
+      id: 3,
+      course: 'Information Systems',
+      feedback: 'The project work is amazing and I feel confident in my skills.',
+    },
+    {
+      id: 4,
+      course: 'Engineering',
+      feedback: 'The workload is overwhelming and difficult to manage.',
+    },
+    {
+      id: 5,
+      course: 'Education',
+      feedback: 'The lecturers are helpful and classes are enjoyable.',
+    },
+  ];
+
+  const [feedback, setFeedback] = useState('');
+  const [dataset, setDataset] = useState(sampleData);
+
+  // Sentiment analysis function
+  const analyzeSentiment = (text) => {
+    const words = text.toLowerCase().split(/\W+/);
+
+    let score = 0;
+
+    words.forEach((word) => {
+      if (positiveWords.includes(word)) score += 1;
+      if (negativeWords.includes(word)) score -= 1;
+    });
+
+    let sentiment = 'Neutral';
+
+    if (score > 0) sentiment = 'Positive';
+    if (score < 0) sentiment = 'Negative';
+
+    return {
+      score,
+      sentiment,
+    };
+  };
+
+  const handleAnalyze = () => {
+    if (!feedback.trim()) return;
+
+    const analysis = analyzeSentiment(feedback);
+
+    const newEntry = {
+      id: dataset.length + 1,
+      course: 'Student Submission',
+      feedback,
+      ...analysis,
+    };
+
+    setDataset((prev) => [...prev, newEntry]);
+    setFeedback('');
+  };
+
+  const processedData = useMemo(() => {
+    return dataset.map((item) => {
+      const existingScore = item.score !== undefined ? item.score : analyzeSentiment(item.feedback).score;
+      const existingSentiment = item.sentiment || analyzeSentiment(item.feedback).sentiment;
+
+      return {
+        ...item,
+        score: existingScore,
+        sentiment: existingSentiment,
+      };
+    });
+  }, [dataset]);
+
+  const sentimentCounts = useMemo(() => {
+    const counts = {
+      Positive: 0,
+      Neutral: 0,
+      Negative: 0,
+    };
+
+    processedData.forEach((item) => {
+      counts[item.sentiment]++;
+    });
+
+    return [
+      { name: 'Positive', value: counts.Positive },
+      { name: 'Neutral', value: counts.Neutral },
+      { name: 'Negative', value: counts.Negative },
+    ];
+  }, [processedData]);
+
+  const trendData = processedData.map((item, index) => ({
+    name: `Entry ${index + 1}`,
+    score: item.score,
+  }));
+
+  const COLORS = ['#10b981', '#facc15', '#ef4444'];
+
+  return (
+    <div className="min-h-screen bg-slate-100 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-3xl shadow-lg p-8 border border-slate-200">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="bg-indigo-100 p-4 rounded-2xl">
+              <GraduationCap className="w-10 h-10 text-indigo-600" />
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold text-slate-800">
+                University Student Sentiment Analysis Tool
+              </h1>
+              <p className="text-slate-600 mt-2 text-lg">
+                Analyze student feedback, identify emotional trends, and generate actionable data insights.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Sentiment Input */}
+          <div className="lg:col-span-1 bg-white rounded-3xl shadow-lg p-6 border border-slate-200">
+            <div className="flex items-center gap-3 mb-4">
+              <Brain className="w-7 h-7 text-purple-600" />
+              <h2 className="text-2xl font-semibold text-slate-800">
+                Analyze Student Feedback
+              </h2>
+            </div>
+
+            <textarea
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              placeholder="Enter student feedback here..."
+              className="w-full h-40 p-4 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+
+            <button
+              onClick={handleAnalyze}
+              className="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-2xl font-semibold transition"
+            >
+              Run Sentiment Analysis
+            </button>
+
+            <div className="mt-6 space-y-4">
+              <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle className="w-5 h-5 text-emerald-600" />
+                  <h3 className="font-semibold text-emerald-700">Positive Indicators</h3>
+                </div>
+                <p className="text-sm text-slate-700">
+                  Detects positive learning experiences, motivation, satisfaction, and engagement.
+                </p>
+              </div>
+
+              <div className="bg-red-50 p-4 rounded-2xl border border-red-100">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertTriangle className="w-5 h-5 text-red-600" />
+                  <h3 className="font-semibold text-red-700">Negative Indicators</h3>
+                </div>
+                <p className="text-sm text-slate-700">
+                  Detects stress, burnout, frustration, anxiety, and workload concerns.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Analytics */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Dashboard Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white rounded-3xl shadow-lg p-6 border border-slate-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-slate-500">Total Feedback</p>
+                    <h3 className="text-3xl font-bold text-slate-800">
+                      {processedData.length}
+                    </h3>
+                  </div>
+                  <MessageSquare className="w-10 h-10 text-indigo-500" />
+                </div>
+              </div>
+
+              <div className="bg-white rounded-3xl shadow-lg p-6 border border-slate-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-slate-500">Positive Feedback</p>
+                    <h3 className="text-3xl font-bold text-emerald-600">
+                      {sentimentCounts[0].value}
+                    </h3>
+                  </div>
+                  <TrendingUp className="w-10 h-10 text-emerald-500" />
+                </div>
+              </div>
+
+              <div className="bg-white rounded-3xl shadow-lg p-6 border border-slate-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-slate-500">Negative Feedback</p>
+                    <h3 className="text-3xl font-bold text-red-600">
+                      {sentimentCounts[2].value}
+                    </h3>
+                  </div>
+                  <Users className="w-10 h-10 text-red-500" />
+                </div>
+              </div>
+            </div>
+
+            {/* Charts */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <div className="bg-white rounded-3xl shadow-lg p-6 border border-slate-200">
+                <div className="flex items-center gap-2 mb-4">
+                  <BarChart3 className="w-6 h-6 text-indigo-600" />
+                  <h2 className="text-xl font-semibold text-slate-800">
+                    Sentiment Distribution
+                  </h2>
+                </div>
+
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={sentimentCounts}
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={90}
+                      fill="#8884d8"
+                      dataKey="value"
+                      label
+                    >
+                      {sentimentCounts.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="bg-white rounded-3xl shadow-lg p-6 border border-slate-200">
+                <div className="flex items-center gap-2 mb-4">
+                  <TrendingUp className="w-6 h-6 text-indigo-600" />
+                  <h2 className="text-xl font-semibold text-slate-800">
+                    Sentiment Score Trends
+                  </h2>
+                </div>
+
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={trendData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="score" stroke="#4f46e5" strokeWidth={3} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Data Insights */}
+            <div className="bg-white rounded-3xl shadow-lg p-6 border border-slate-200">
+              <div className="flex items-center gap-2 mb-4">
+                <BookOpen className="w-6 h-6 text-indigo-600" />
+                <h2 className="text-2xl font-semibold text-slate-800">
+                  Data Insights Project
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                  <h3 className="font-bold text-lg mb-2 text-slate-800">
+                    Project Objective
+                  </h3>
+                  <p className="text-slate-700 leading-relaxed">
+                    The goal of this project is to help universities understand student emotions,
+                    identify academic stress patterns, and improve learning support systems using
+                    sentiment analysis and data visualization.
+                  </p>
+                </div>
+
+                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                  <h3 className="font-bold text-lg mb-2 text-slate-800">
+                    Key Insights Generated
+                  </h3>
+                  <ul className="list-disc ml-5 text-slate-700 space-y-2">
+                    <li>Tracks positive and negative academic experiences.</li>
+                    <li>Identifies stress-related student concerns.</li>
+                    <li>Supports early intervention for student wellbeing.</li>
+                    <li>Measures student engagement and satisfaction trends.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* Technical Explanation */}
+            <div className="bg-white rounded-3xl shadow-lg p-6 border border-slate-200">
+              <h2 className="text-2xl font-semibold text-slate-800 mb-4">
+                Technical Explanation
+              </h2>
+
+              <div className="space-y-5 text-slate-700 leading-relaxed">
+                <div>
+                  <h3 className="font-bold text-lg text-slate-800 mb-2">
+                    1. Frontend Architecture
+                  </h3>
+                  <p>
+                    This project is built using React.js and Tailwind CSS. React handles the
+                    component-based user interface, while Tailwind CSS provides responsive styling.
+                    Recharts is used for visualizing sentiment analytics and trends.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-lg text-slate-800 mb-2">
+                    2. Sentiment Analysis Logic
+                  </h3>
+                  <p>
+                    The application uses a keyword-based Natural Language Processing (NLP)
+                    approach. User feedback is tokenized into words and compared against positive
+                    and negative sentiment dictionaries. Positive keywords increase the sentiment
+                    score, while negative keywords reduce the score.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-lg text-slate-800 mb-2">
+                    3. Data Processing Workflow
+                  </h3>
+                  <p>
+                    Student feedback is collected through the interface, processed by the
+                    sentiment analysis function, categorized into sentiment groups, and stored in
+                    a dataset. The results are then visualized using charts and dashboards.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-lg text-slate-800 mb-2">
+                    4. Potential Future Enhancements
+                  </h3>
+                  <ul className="list-disc ml-5 space-y-2">
+                    <li>Integration with machine learning models such as TensorFlow.js.</li>
+                    <li>Database integration using Firebase or MongoDB.</li>
+                    <li>Real-time analytics dashboards for university administrators.</li>
+                    <li>AI-powered recommendations for student wellbeing support.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* Feedback Table */}
+            <div className="bg-white rounded-3xl shadow-lg p-6 border border-slate-200 overflow-auto">
+              <h2 className="text-2xl font-semibold text-slate-800 mb-4">
+                Student Feedback Dataset
+              </h2>
+
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-slate-100 text-left">
+                    <th className="p-3 rounded-l-xl">Course</th>
+                    <th className="p-3">Feedback</th>
+                    <th className="p-3">Sentiment</th>
+                    <th className="p-3 rounded-r-xl">Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {processedData.map((item) => (
+                    <tr key={item.id} className="border-b border-slate-100">
+                      <td className="p-3 font-medium">{item.course}</td>
+                      <td className="p-3">{item.feedback}</td>
+                      <td className="p-3">
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-medium ${
+                            item.sentiment === 'Positive'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : item.sentiment === 'Negative'
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-yellow-100 text-yellow-700'
+                          }`}
+                        >
+                          {item.sentiment}
+                        </span>
+                      </td>
+                      <td className="p-3 font-semibold">{item.score}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
